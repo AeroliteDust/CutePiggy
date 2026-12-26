@@ -1,17 +1,12 @@
 package net.cutepiggy.configuration;
 
-import com.electronwill.nightconfig.core.file.CommentedFileConfig;
-import com.electronwill.nightconfig.core.io.WritingMode;
-import java.nio.file.Files;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
-import net.cutepiggy.CutePiggyMod;
 import net.cutepiggy.configuration.PiggySize.Odds;
 import net.cutepiggy.configuration.PiggySize.Tier;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Per-world settings. World restarts keep existing animals consistent with new arrivals. */
@@ -76,27 +71,7 @@ public final class BalanceSettings {
     }
 
     public static void register(ModContainer container) {
-        migrateFeedingDefault();
         container.registerConfig(ModConfig.Type.SERVER, SPEC);
-    }
-
-    // Check the generated default comment before NeoForge refreshes it on load.
-    // This preserves an explicit 30-second interval in a current configuration.
-    private static void migrateFeedingDefault() {
-        var file = FMLPaths.CONFIGDIR.get().resolve(CutePiggyMod.ID + "-server.toml");
-        if (!Files.isRegularFile(file)) return;
-        try (var config = CommentedFileConfig.builder(file).sync().writingMode(WritingMode.REPLACE_ATOMIC).build()) {
-            config.load();
-            var key = TRUST_COOLDOWN.getPath();
-            String comment = config.getComment(key);
-            if (!Integer.valueOf(30).equals(config.get(key)) || comment == null
-                    || comment.lines().noneMatch(line -> line.strip().equals("Default: 30"))) return;
-            config.set(key, TRUST_COOLDOWN.getDefault());
-            config.setComment(key, TRUST_COOLDOWN.getSpec().getComment());
-            config.save();
-        } catch (RuntimeException error) {
-            com.mojang.logging.LogUtils.getLogger().warn("Could not update the legacy feeding interval in {}", file, error);
-        }
     }
 
     public static long feedCooldownTicks() { return TRUST_COOLDOWN.getAsInt() * 20L; }

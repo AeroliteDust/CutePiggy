@@ -4,12 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.data.AtlasIds;
-import net.minecraft.util.LightCoordsUtil;
+import org.joml.Quaternionf;
 
 /** One camera-facing, depth-tested heart. Both sprites come from the current GUI atlas. */
 final class TrustHeart {
@@ -32,20 +31,20 @@ final class TrustHeart {
         return mask;
     }
 
-    static void submit(PiggyRenderer.State state, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
-        var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.GUI);
+    static void render(float fill, float y, double distanceSq, PoseStack pose, MultiBufferSource buffers,
+                       Quaternionf camera) {
+        var atlas = Minecraft.getInstance().getGuiSprites();
         var outline = atlas.getSprite(Gui.HeartType.CONTAINER.getSprite(false, false, false));
         var full = atlas.getSprite(Gui.HeartType.NORMAL.getSprite(false, false, false));
-        float cut = measure(full).cut(state.trust);
-        float size = Math.clamp((float)Math.sqrt(state.distanceToCameraSq) * .056F, .16F, .34F);
+        float cut = measure(full).cut(fill);
+        float size = Math.clamp((float)Math.sqrt(distanceSq) * .056F, .16F, .34F);
         pose.pushPose();
-        pose.translate(0, state.heartY, 0);
-        pose.mulPose(camera.orientation);
+        pose.translate(0, y, 0);
+        pose.mulPose(camera);
         pose.scale(size, size, size);
-        nodes.submitCustomGeometry(pose, RenderTypes.text(outline.atlasLocation()), (frame, vertices) -> {
-            quad(frame, vertices, outline, 0F, 0F);
-            quad(frame, vertices, full, cut, .003F);
-        });
+        var vertices = buffers.getBuffer(RenderType.text(outline.atlasLocation()));
+        quad(pose.last(), vertices, outline, 0F, 0F);
+        quad(pose.last(), vertices, full, cut, .003F);
         pose.popPose();
     }
 
@@ -58,6 +57,6 @@ final class TrustHeart {
     }
 
     private static void vertex(PoseStack.Pose frame, VertexConsumer buffer, float x, float y, float z, float u, float v) {
-        buffer.addVertex(frame, x, y, z).setColor(-1).setUv(u, v).setLight(LightCoordsUtil.FULL_BRIGHT);
+        buffer.addVertex(frame, x, y, z).setColor(-1).setUv(u, v).setLight(LightTexture.FULL_BRIGHT);
     }
 }

@@ -83,7 +83,7 @@ final class PigActivities {
         boolean soil = mud || block == Blocks.DIRT || block == Blocks.GRASS_BLOCK
                 || block == Blocks.PODZOL || block == Blocks.COARSE_DIRT;
         boolean still = pig.getNavigation().isDone() && pig.getDeltaMovement().horizontalDistanceSqr() < .0004;
-        routine.tick(now, new PigRoutine.Scene(safe, still, pig.isInWater(), level.isDarkOutside(),
+        routine.tick(now, new PigRoutine.Scene(safe, still, pig.isInWater(), level.isNight(),
                 foodHolder != null, soil, mud));
         if (!routine.touching()) visitor = null;
         if (pig.action() != routine.active()) pig.startAction(routine.active());

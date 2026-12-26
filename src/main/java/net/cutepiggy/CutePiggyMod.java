@@ -6,7 +6,7 @@ import net.cutepiggy.init.ModEntities;
 import net.cutepiggy.init.ModItems;
 import net.cutepiggy.network.TrustFill;
 import net.cutepiggy.world.PiggySpawns;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -25,7 +25,7 @@ public final class CutePiggyMod {
         PiggyEvents.register(NeoForge.EVENT_BUS);
     }
 
-    public static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(ID, path);
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(ID, path);
     }
 }

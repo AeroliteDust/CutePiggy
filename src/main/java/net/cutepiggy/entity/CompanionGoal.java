@@ -40,7 +40,7 @@ final class CompanionGoal extends Goal {
 
     private boolean restHere() {
         return pig.onGround() && !pig.isInLiquid()
-                && (pig.orderedToSit() || (pig.level().isDarkOutside() && !pig.isInLove()));
+                && (pig.orderedToSit() || (pig.level().isNight() && !pig.isInLove()));
     }
 
     private boolean resting() {
@@ -85,7 +85,7 @@ final class CompanionGoal extends Goal {
         Player owner = ownerToFollow();
         following = owner != null;
         boolean rest = !following && restHere();
-        boolean night = rest && pig.level().isDarkOutside();
+        boolean night = rest && pig.level().isNight();
         if (rest || resting()) pig.getNavigation().stop();
         if (night) {
             if (pig.action() == SLEEP_IN) {
@@ -128,10 +128,9 @@ final class CompanionGoal extends Goal {
         var level = pig.level();
         var target = Vec3.atBottomCenterOf(pos);
         var box = pig.getBoundingBox().move(target.subtract(pig.position()));
-        if (box.minY <= level.getMinY() || box.maxY > level.getMaxY() + 1
+        if (box.minY <= level.getMinBuildHeight() || box.maxY > level.getMaxBuildHeight()
                 || !level.getWorldBorder().isWithinBounds(box)
-                || !level.hasChunksAt(BlockPos.containing(box.minX-1, box.minY, box.minZ-1),
-                        BlockPos.containing(box.maxX+1, box.maxY, box.maxZ+1))
+                || !level.isAreaLoaded(pos, (int)Math.ceil(.5D + pig.getBbWidth() * .5D))
                 || !level.noCollision(pig, box) || level.containsAnyLiquid(box)
                 || !level.getEntities(pig, box, e -> e.isAlive() && !e.isSpectator()).isEmpty()) return false;
         // Check the whole footprint, including the edges of giant adults.
@@ -143,7 +142,7 @@ final class CompanionGoal extends Goal {
                     || WalkNodeEvaluator.getPathTypeStatic(pig, foot) != PathType.WALKABLE) return false;
         }
         pig.getNavigation().stop();
-        pig.snapTo(target);
+        pig.moveTo(target);
         pig.resetFallDistance();
         pig.setDeltaMovement(Vec3.ZERO);
         return true;

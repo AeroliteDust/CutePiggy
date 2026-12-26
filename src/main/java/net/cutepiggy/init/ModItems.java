@@ -3,8 +3,8 @@ package net.cutepiggy.init;
 import net.cutepiggy.CutePiggyMod;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SpawnEggItem;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -12,10 +12,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CutePiggyMod.ID);
 
-    public static final DeferredItem<SpawnEggItem> SPAWN_EGG =
-            ITEMS.registerItem("cute_piggy_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ModEntities.CUTE_PIGGY.get())));
+    public static final DeferredItem<DeferredSpawnEggItem> SPAWN_EGG =
+            ITEMS.registerItem("cute_piggy_spawn_egg", props ->
+                    new DeferredSpawnEggItem(ModEntities.CUTE_PIGGY, 0xFFFFFF, 0xFFFFFF, props));
     public static final DeferredItem<Item> PIGGY_SEAL =
-            ITEMS.registerSimpleItem("piggy_seal", props -> props.stacksTo(1).useCooldown(10F));
+            ITEMS.registerSimpleItem("piggy_seal", new Item.Properties().stacksTo(1));
 
     private ModItems() {}
 

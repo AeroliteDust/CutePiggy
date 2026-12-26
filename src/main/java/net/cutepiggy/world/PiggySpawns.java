@@ -44,13 +44,13 @@ public record PiggySpawns(int normalPercent, int cherryPercent, int minGroup, in
         if (percent == 0) return;
         var spawns = builder.getMobSpawnSettings();
         int pigWeight = 0;
-        for (var entry : spawns.getSpawner(MobCategory.CREATURE).getList()) {
-            if (entry.value().type() == ModEntities.CUTE_PIGGY.get()) return;
-            if (entry.value().type() == EntityType.PIG) pigWeight += entry.weight();
+        for (var entry : spawns.getSpawner(MobCategory.CREATURE)) {
+            if (entry.type == ModEntities.CUTE_PIGGY.get()) return;
+            if (entry.type == EntityType.PIG) pigWeight += entry.getWeight().asInt();
         }
         if (pigWeight <= 0) return;
         int weight = Math.max(1, Math.round(pigWeight * (percent / 100F)));
-        spawns.addSpawn(MobCategory.CREATURE, weight,
-                new SpawnerData(ModEntities.CUTE_PIGGY.get(), minGroup, maxGroup));
+        spawns.addSpawn(MobCategory.CREATURE,
+                new SpawnerData(ModEntities.CUTE_PIGGY.get(), weight, minGroup, maxGroup));
     }
 }

@@ -2,6 +2,7 @@ package net.cutepiggy.entity;
 
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.cutepiggy.CutePiggyMod;
 import net.cutepiggy.configuration.BalanceSettings;
 import net.cutepiggy.configuration.PiggySize;
@@ -10,23 +11,25 @@ import net.cutepiggy.init.ModEntities;
 import net.cutepiggy.network.TrustFill;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -36,17 +39,14 @@ import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
 
 /** One server-selected size per pig. The same synced value drives rendering and physics. */
 public final class CutePiggyEntity extends Pig implements OwnableEntity {
@@ -56,8 +56,8 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
             SynchedEntityData.defineId(CutePiggyEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> ACTION_START =
             SynchedEntityData.defineId(CutePiggyEntity.class, EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> OWNER =
-            SynchedEntityData.defineId(CutePiggyEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
+    private static final EntityDataAccessor<Optional<UUID>> OWNER =
+            SynchedEntityData.defineId(CutePiggyEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> STAY_ORDER =
             SynchedEntityData.defineId(CutePiggyEntity.class, EntityDataSerializers.BOOLEAN);
     private static final double TAMED_RIDING_FACTOR = 1.10;
@@ -66,8 +66,8 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
     static final byte INTERACTION_HEARTS = 80;
     private final PigActivities activities;
     private final PiggyGait gait;
-    private static final Identifier SIZE_HEALTH = CutePiggyMod.id("size_health");
-    private static final Identifier SIZE_SPEED = CutePiggyMod.id("size_speed");
+    private static final ResourceLocation SIZE_HEALTH = CutePiggyMod.id("size_health");
+    private static final ResourceLocation SIZE_SPEED = CutePiggyMod.id("size_speed");
     private boolean sizeChosen;
     private java.util.Set<LightningBolt> strikes;
 
@@ -171,23 +171,20 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
     @Override public boolean isFood(ItemStack stack) { return extraFood(stack) || super.isFood(stack); }
 
     // Jade reads this vanilla interface. Only the completed bond is synchronized.
-    @Override public EntityReference<LivingEntity> getOwnerReference() {
+    @Override public @Nullable UUID getOwnerUUID() {
         return getEntityData().get(OWNER).orElse(null);
     }
 
     void setTamer(UUID id) {
-        getEntityData().set(OWNER, Optional.of(EntityReference.of(id)));
+        getEntityData().set(OWNER, Optional.of(id));
         setPersistenceRequired();
         applyHealth();
         setHealth(getMaxHealth());
     }
 
     public boolean orderedToSit() { return getEntityData().get(STAY_ORDER); }
-    public boolean isTamed() { return getOwnerReference() != null; }
-    public UUID tamerId() {
-        var owner = getOwnerReference();
-        return owner == null ? null : owner.getUUID();
-    }
+    public boolean isTamed() { return getOwnerUUID() != null; }
+    public @Nullable UUID tamerId() { return getOwnerUUID(); }
     public int trustFor(UUID playerId) { return trust == null ? 0 : trust.score(playerId); }
 
     public float trustFill() { return isTamed() ? 0 : trustFill; }
@@ -205,9 +202,9 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
         else trust.petted(player);
     }
 
-    @Override public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    @Override public boolean hurt(DamageSource source, float amount) {
         float before = getHealth() + getAbsorptionAmount();
-        boolean hit = super.hurtServer(level, source, amount);
+        boolean hit = super.hurt(source, amount);
         if (hit && trust != null && getHealth() + getAbsorptionAmount() < before) trust.hurt(source);
         return hit;
     }
@@ -222,9 +219,9 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
             heal(amount);
             if (getHealth() <= before) return InteractionResult.CONSUME;
             usePlayerItem(player, hand, stack);
-            playEatingSound();
+            playSound(SoundEvents.GENERIC_EAT, 1F, 1F);
             activities.fed();
-            return InteractionResult.SUCCESS_SERVER;
+            return InteractionResult.SUCCESS;
         }
         boolean golden = goldenFood(stack);
         boolean ready = trust.ready(player.getUUID(), level().getGameTime());
@@ -238,8 +235,8 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
         if (!result.consumesAction()) {
             if (!ready || result != InteractionResult.PASS) return InteractionResult.CONSUME;
             usePlayerItem(player, hand, stack);
-            playEatingSound();
-            result = InteractionResult.SUCCESS_SERVER;
+            playSound(SoundEvents.GENERIC_EAT, 1F, 1F);
+            result = InteractionResult.SUCCESS;
         }
         activities.fed();
         if (ready) trust.fed(player, gain, !wasInLove && isInLove());
@@ -270,7 +267,7 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
                 || !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty()
                 || player.isSecondaryUseActive() || player.isPassenger() || player.isSpectator()
                 || !player.isAlive() || !player.hasLineOfSight(this)) return result;
-        return activities != null && activities.touch(player) ? InteractionResult.SUCCESS_SERVER : result;
+        return activities != null && activities.touch(player) ? InteractionResult.SUCCESS : result;
     }
 
     @Override
@@ -316,13 +313,13 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
         float scale = combinedScale((float) getAttributeValue(Attributes.SCALE), size);
         var box = getType().getDimensions().scale(ageScale).scale(scale).makeBoundingBox(position());
         // Breeding puts the baby at its parent's feet. Another animal isn't a solid wall.
-        return box.minY >= world.getMinY() && box.maxY <= world.getMaxY() + 1D
+        return box.minY >= world.getMinBuildHeight() && box.maxY <= world.getMaxBuildHeight()
                 && world.getWorldBorder().isWithinBounds(box) && world.noBlockCollision(this, box);
     }
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty,
-                                        EntitySpawnReason reason, SpawnGroupData group) {
+                                        MobSpawnType reason, SpawnGroupData group) {
         SpawnGroupData result = super.finalizeSpawn(world, difficulty, reason, group);
         if (!sizeChosen) chooseSize(world, BalanceSettings.spawn());
         return result;
@@ -330,11 +327,15 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
 
     // A converted pig keeps its footprint, age and health fraction even in a small pen.
     void initFromPig(Pig source) {
-        sizeChosen = true;
-        applySize(1F);
+        // In 1.21.1 Mob.convertTo discards the source even if the spawn is vetoed,
+        // and copies neither the exact age nor Pig's separate saddle flag.
+        CompoundTag data = source.saveWithoutId(new CompoundTag());
+        data.remove("UUID");
+        data.remove("Passengers");
+        if (source.getLeashHolder() != null) data.remove("leash");
+        data.putFloat("size", 1F);
+        load(data);
         setHealth(getMaxHealth() * (source.getHealth() / source.getMaxHealth()));
-        setInLoveTime(source.getInLoveTime());
-        setRemainingFireTicks(source.getRemainingFireTicks());
         setYHeadRot(source.getYHeadRot());
     }
 
@@ -348,14 +349,14 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
 
     @Override
     public CutePiggyEntity getBreedOffspring(ServerLevel level, AgeableMob mate) {
-        var baby = ModEntities.CUTE_PIGGY.get().create(level, EntitySpawnReason.BREEDING);
+        var baby = ModEntities.CUTE_PIGGY.get().create(level);
         if (baby == null) return null;
         // The vanilla egg-on-adult path passes the very same parent twice.
         var odds = mate != this && mate instanceof CutePiggyEntity other
                 ? BalanceSettings.offspring(PiggySize.tier(getPiggySize()), PiggySize.tier(other.getPiggySize()))
                 : BalanceSettings.spawn();
         baby.setBaby(true);
-        baby.snapTo(position());
+        baby.moveTo(position());
         baby.chooseSize(level, odds);
         return baby;
     }
@@ -426,7 +427,7 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
         super.thunderHit(level, bolt);
     }
 
-    private void modifier(Holder<Attribute> type, Identifier id, double amount, AttributeModifier.Operation op) {
+    private void modifier(Holder<Attribute> type, ResourceLocation id, double amount, AttributeModifier.Operation op) {
         var attribute = getAttribute(type);
         if (attribute == null) return;
         if (amount == 0D) attribute.removeModifier(id);
@@ -438,32 +439,34 @@ public final class CutePiggyEntity extends Pig implements OwnableEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
+    public void addAdditionalSaveData(CompoundTag output) {
         super.addAdditionalSaveData(output);
         output.putFloat("size", getPiggySize());
-        EntityReference.store(getOwnerReference(), output, "CutePiggyOwner");
-        if (isTamed()) output.putBoolean("CutePiggyStay", orderedToSit());
+        if (isTamed()) {
+            output.putUUID("CutePiggyOwner", getOwnerUUID());
+            output.putBoolean("CutePiggyStay", orderedToSit());
+        }
         if (trust != null) trust.save(output, level().getGameTime());
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
+    public void readAdditionalSaveData(CompoundTag input) {
         super.readAdditionalSaveData(input);
         if (level().isClientSide()) return;
         // The owner's UUID must survive a reload even when the owner is offline.
-        EntityReference<LivingEntity> owner = EntityReference.read(input, "CutePiggyOwner");
+        UUID owner = input.hasUUID("CutePiggyOwner") ? input.getUUID("CutePiggyOwner") : null;
         getEntityData().set(OWNER, Optional.ofNullable(owner));
-        getEntityData().set(STAY_ORDER, owner != null && input.getBooleanOr("CutePiggyStay", false));
+        getEntityData().set(STAY_ORDER, owner != null && input.getBoolean("CutePiggyStay"));
         trust.load(input, level().getGameTime());
         if (isTamed()) setPersistenceRequired();
         // A bare /summon reads an empty tag before finalizeSpawn. Legacy saves
         // without a size never run finalizeSpawn and stay at their original 1x.
-        float saved = input.getFloatOr("size", Float.NaN);
+        float saved = input.contains("size", Tag.TAG_ANY_NUMERIC) ? input.getFloat("size") : Float.NaN;
         sizeChosen = !Float.isNaN(saved);
         applySize(PiggySize.savedSize(saved));
         // Vanilla has already clamped Health against the pre-modifier maximum.
         // Restore the actual saved value only after rebuilding transient modifiers.
-        float health = input.getFloatOr("Health", getMaxHealth());
+        float health = input.contains("Health", Tag.TAG_ANY_NUMERIC) ? input.getFloat("Health") : getMaxHealth();
         setHealth(Float.isFinite(health) ? health : getMaxHealth());
     }
 }
