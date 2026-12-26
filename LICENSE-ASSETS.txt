@@ -1,0 +1,10 @@
+Cute Piggy / 可爱猪
+Copyright (c) 2026 异星之尘. All Rights Reserved.
+
+模型、贴图、动画、从模型导出的几何和关键帧数据、图标及封面由异星之尘保留所有权利。
+MIT 许可仅适用于程序代码。美术资产的其他使用请联系作者。
+https://www.mcmod.cn/author/26694.html
+
+All rights to the models, textures, animation and geometry data, icons
+and cover art are reserved by 异星之尘. The MIT code license does not
+cover these assets. Third-party components retain their own licenses.

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "cute_piggy:item/cute_piggy_spawn_egg"
+  }
+}
