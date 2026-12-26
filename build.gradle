@@ -1,54 +1,66 @@
 plugins {
-    id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.151'
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+    id 'net.minecraftforge.renamer' version '1.1.8'
 }
 
-group = mod_group_id
 version = mod_version
+group = mod_group_id
 base.archivesName = mod_name.replace(' ', '')
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-neoForge {
-    version = project.neo_version
+minecraft {
+    mappings channel: mapping_channel, version: minecraft_version
     runs {
-        client {
-            client()
+        configureEach {
+            workingDir.convention layout.projectDirectory.dir('run')
         }
-        server {
-            server()
-            programArgument '--nogui'
+        register('client') {
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
         }
-    }
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
+        register('server') {
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
         }
     }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:$minecraft_version-$forge_version")
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
-
-def tokens = [
-    mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
-    minecraft_version: minecraft_version, neo_min_version: neo_min_version
-]
-def generateMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    inputs.properties tokens
+tasks.named('processResources', ProcessResources) {
+    def tokens = [
+        mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
+        minecraft_version_range: minecraft_version_range,
+        forge_version_range: forge_version_range, loader_version_range: loader_version_range
+    ]
+    inputs.property('tokens', tokens)
     filteringCharset = 'UTF-8'
-    from 'src/main/templates'
-    expand tokens
-    into layout.buildDirectory.dir('generated/sources/modMetadata')
+    filesMatching('META-INF/mods.toml') { expand tokens }
 }
-sourceSets.main.resources.srcDir generateMetadata
-neoForge.ideSyncTask generateMetadata
 
-tasks.named('jar', Jar).configure {
-    // FML needs a numeric prefix. Only the release filename puts the stage first.
+tasks.named('jar', Jar) {
     archiveVersion = mod_version.replaceFirst(/^([0-9.]+)-(dev|alpha|beta)$/, '$2$1')
-    archiveClassifier = "neoforge-${minecraft_version}"
-    into('META-INF') {
-        from('LICENSE-CODE.txt', 'LICENSE-ASSETS.txt', 'TEMPLATE_LICENSE.txt')
+    archiveClassifier = "forge-$minecraft_version-unobfuscated"
+    from(['LICENSE-CODE.txt', 'LICENSE-ASSETS.txt', 'FORGE-LICENSE.txt', 'FORGE-CREDITS.txt']) {
+        into 'META-INF'
     }
 }
+
+// The 1.20.1 release jar uses SRG names. Keep the development jar separate.
+renamer.mappings.from minecraft.dependency.toSrgFile
+renamer.classes(tasks.named('jar', Jar)) {
+    archiveClassifier = "forge-$minecraft_version"
+}
+tasks.named('assemble').configure { dependsOn 'renameJar' }

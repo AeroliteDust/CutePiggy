@@ -3,19 +3,21 @@ package net.cutepiggy.init;
 import net.cutepiggy.CutePiggyMod;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SpawnEggItem;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 public final class ModItems {
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CutePiggyMod.ID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, CutePiggyMod.ID);
 
-    public static final DeferredItem<SpawnEggItem> SPAWN_EGG =
-            ITEMS.registerItem("cute_piggy_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(ModEntities.CUTE_PIGGY.get())));
-    public static final DeferredItem<Item> PIGGY_SEAL =
-            ITEMS.registerSimpleItem("piggy_seal", props -> props.stacksTo(1).useCooldown(10F));
+    public static final RegistryObject<ForgeSpawnEggItem> SPAWN_EGG =
+            ITEMS.register("cute_piggy_spawn_egg", () ->
+                    new ForgeSpawnEggItem(ModEntities.CUTE_PIGGY, 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
+    public static final RegistryObject<Item> PIGGY_SEAL =
+            ITEMS.register("piggy_seal", () -> new Item(new Item.Properties().stacksTo(1)));
 
     private ModItems() {}
 

@@ -29,7 +29,7 @@ final class PiggyStrollGoal extends WaterAvoidingRandomStrollGoal {
 
     @Override protected Vec3 getPosition() {
         if (mob.isInWater()) return super.getPosition();
-        int range = Math.clamp(4 + (int) mob.getBbWidth(), 4, 9);
+        int range = Mth.clamp(4 + (int) mob.getBbWidth(), 4, 9);
         return LandRandomPos.getPos(mob, range, 2);
     }
 
@@ -52,7 +52,7 @@ final class PiggyStrollGoal extends WaterAvoidingRandomStrollGoal {
             // FollowParent (1.1), Tempt (1.2) and Panic (1.25) request a run.
             // Use the requested pace, independent of age, body size and configuration.
             if (!strolling && operation == Operation.MOVE_TO && speedModifier > 1D && mob.onGround()
-                    && !mob.isInLiquid() && !mob.isVehicle() && !mob.isPassenger()) {
+                    && !mob.isInFluidType() && !mob.isVehicle() && !mob.isPassenger()) {
                 super.tick();
                 // Mob.setSpeed also writes the forward input. Restore that input so the
                 // horizontal acceleration gets the multiplier once, not squared.
@@ -63,7 +63,7 @@ final class PiggyStrollGoal extends WaterAvoidingRandomStrollGoal {
                 }
                 return;
             }
-            if (!strolling || operation != Operation.MOVE_TO || !mob.onGround() || mob.isInLiquid()
+            if (!strolling || operation != Operation.MOVE_TO || !mob.onGround() || mob.isInFluidType()
                     || mob.isVehicle() || mob.isLeashed() || mob.isOnFire() || mob.hurtTime > 0) {
                 super.tick();
                 return;
@@ -73,7 +73,7 @@ final class PiggyStrollGoal extends WaterAvoidingRandomStrollGoal {
                 float heading = (float)Math.toDegrees(Math.atan2(-dx, dz));
                 float delta = Mth.wrapDegrees(heading - mob.getYRot());
                 if (Math.abs(delta) > 24F) {
-                    float yaw = mob.getYRot() + Math.clamp(delta, -24F, 24F);
+                    float yaw = mob.getYRot() + Mth.clamp(delta, -24F, 24F);
                     mob.setYRot(yaw);
                     mob.setYBodyRot(yaw);
                     mob.setYHeadRot(yaw);
@@ -87,7 +87,7 @@ final class PiggyStrollGoal extends WaterAvoidingRandomStrollGoal {
             var path = mob.getNavigation().getPath();
             if (path != null && !path.isDone() && path.getNextNodeIndex() == path.getNodeCount()-1) {
                 float remaining = (float)Math.sqrt(dx*dx + dz*dz) - mob.getNavigation().getMaxDistanceToWaypoint();
-                ramp = Math.min(ramp, Math.clamp(.60F + remaining * .75F, .60F, 1F));
+                ramp = Math.min(ramp, Mth.clamp(.60F + remaining * .75F, .60F, 1F));
             }
             double fullSpeed = speedModifier;
             speedModifier *= ramp;

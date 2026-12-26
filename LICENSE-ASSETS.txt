@@ -1,4 +1,4 @@
-Cute Piggy / 可爱猪
+Cute Piggy / 可爱猪猪
 Copyright (c) 2026 异星之尘. All Rights Reserved.
 
 模型、贴图、动画、从模型导出的几何和关键帧数据、图标及封面由异星之尘保留所有权利。

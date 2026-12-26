@@ -6,18 +6,19 @@ import java.util.UUID;
 import net.cutepiggy.configuration.BalanceSettings;
 import net.cutepiggy.network.TrustFill;
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 
 /** Server-owned taming progress for one pig. The first completed bond ends the process. */
 final class PiggyTrust {
@@ -48,7 +49,7 @@ final class PiggyTrust {
 
     // Run the cancellable event before consuming an item or completing a petting bond.
     boolean vetoed(Player player, int gain) {
-        return score(player.getUUID()) + gain >= MAX && EventHooks.onAnimalTame(pig, player);
+        return score(player.getUUID()) + gain >= MAX && ForgeEventFactory.onAnimalTame(pig, player);
     }
 
     void fed(Player player, int gain, boolean heartsShown) {
@@ -84,8 +85,8 @@ final class PiggyTrust {
 
     void hurt(DamageSource source) {
         if (pig.isTamed() || !(source.getEntity() instanceof Player player)) return;
-        if (!source.is(DamageTypes.PLAYER_ATTACK) && !source.is(DamageTypes.MACE_SMASH)
-                && !source.is(DamageTypes.SPEAR) && !source.is(DamageTypeTags.IS_PROJECTILE)
+        if (!source.is(DamageTypes.PLAYER_ATTACK)
+                && !source.is(DamageTypeTags.IS_PROJECTILE)
                 && !source.is(DamageTypes.FIREWORKS)) return;
         UUID id = player.getUUID();
         Bond bond = bonds.getOrDefault(id, EMPTY);
@@ -96,28 +97,32 @@ final class PiggyTrust {
         if (player instanceof ServerPlayer viewer) TrustFill.send(viewer, pig, reduced);
     }
 
-    void save(ValueOutput out, long now) {
+    void save(CompoundTag out, long now) {
         if (!pig.isTamed() && !bonds.isEmpty()) {
-            var list = out.childrenList("CutePiggyTrust");
+            var list = new ListTag();
             bonds.forEach((id, bond) -> {
                 if (bond.score() == 0 && bond.readyAt() <= now) return;
-                var row = list.addChild();
-                row.store("Player", UUIDUtil.CODEC, id);
+                var row = new CompoundTag();
+                row.putUUID("Player", id);
                 row.putInt("Trust", bond.score());
                 row.putLong("ReadyAt", bond.readyAt());
+                list.add(row);
             });
+            if (!list.isEmpty()) out.put("CutePiggyTrust", list);
         }
     }
 
-    void load(ValueInput in, long now) {
+    void load(CompoundTag in, long now) {
         bonds.clear();
         if (pig.isTamed()) return;
-        for (var row : in.childrenListOrEmpty("CutePiggyTrust")) {
-            UUID id = row.read("Player", UUIDUtil.CODEC).orElse(null);
-            if (id == null) continue;
-            int score = Math.clamp(row.getIntOr("Trust", 0), 0, MAX - 1);
+        var list = in.getList("CutePiggyTrust", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            var row = list.getCompound(i);
+            if (!row.hasUUID("Player")) continue;
+            UUID id = row.getUUID("Player");
+            int score = Mth.clamp(row.getInt("Trust"), 0, MAX - 1);
             // A saved timer must not outlast the current feeding interval after an upgrade.
-            long ready = Math.clamp(row.getLongOr("ReadyAt", 0), 0L, now + BalanceSettings.feedCooldownTicks());
+            long ready = Math.max(0L, Math.min(row.getLong("ReadyAt"), now + BalanceSettings.feedCooldownTicks()));
             if (score > 0 || ready > now) bonds.put(id, new Bond(score, ready));
         }
     }

@@ -1,29 +1,25 @@
-/.gradle/
-/build/
-/run/
-/runs/
-/out/
-/.idea/
-/.vscode/
-*.iml
-*.log
-__pycache__/
-*.pyc
-/bin/
-/.settings/
-/.classpath
-/.project
-/.factorypath
-/.fleet/
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
 *.ipr
 *.iws
-.DS_Store
-Thumbs.db
+*.iml
+.idea
 
-# Local working files
-/art/
-/tools/
-/*.txt
-!/LICENSE-CODE.txt
-!/LICENSE-ASSETS.txt
-!/TEMPLATE_LICENSE.txt
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+
+# Files from Forge MDK
+forge*changelog.txt

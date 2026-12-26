@@ -8,7 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
@@ -39,8 +39,8 @@ final class CompanionGoal extends Goal {
     }
 
     private boolean restHere() {
-        return pig.onGround() && !pig.isInLiquid()
-                && (pig.orderedToSit() || (pig.level().isDarkOutside() && !pig.isInLove()));
+        return pig.onGround() && !pig.isInFluidType()
+                && (pig.orderedToSit() || (pig.level().isNight() && !pig.isInLove()));
     }
 
     private boolean resting() {
@@ -55,7 +55,7 @@ final class CompanionGoal extends Goal {
     }
 
     @Override public boolean canContinueToUse() {
-        return canUse() || available() && resting() && pig.onGround() && !pig.isInLiquid();
+        return canUse() || available() && resting() && pig.onGround() && !pig.isInFluidType();
     }
 
     @Override public boolean requiresUpdateEveryTick() { return true; }
@@ -85,7 +85,7 @@ final class CompanionGoal extends Goal {
         Player owner = ownerToFollow();
         following = owner != null;
         boolean rest = !following && restHere();
-        boolean night = rest && pig.level().isDarkOutside();
+        boolean night = rest && pig.level().isNight();
         if (rest || resting()) pig.getNavigation().stop();
         if (night) {
             if (pig.action() == SLEEP_IN) {
@@ -128,7 +128,7 @@ final class CompanionGoal extends Goal {
         var level = pig.level();
         var target = Vec3.atBottomCenterOf(pos);
         var box = pig.getBoundingBox().move(target.subtract(pig.position()));
-        if (box.minY <= level.getMinY() || box.maxY > level.getMaxY() + 1
+        if (box.minY <= level.getMinBuildHeight() || box.maxY > level.getMaxBuildHeight()
                 || !level.getWorldBorder().isWithinBounds(box)
                 || !level.hasChunksAt(BlockPos.containing(box.minX-1, box.minY, box.minZ-1),
                         BlockPos.containing(box.maxX+1, box.maxY, box.maxZ+1))
@@ -140,10 +140,10 @@ final class CompanionGoal extends Goal {
             var floor = foot.below();
             var block = level.getBlockState(floor);
             if (!block.isFaceSturdy(level, floor, Direction.UP) || block.getBlock() instanceof LeavesBlock
-                    || WalkNodeEvaluator.getPathTypeStatic(pig, foot) != PathType.WALKABLE) return false;
+                    || WalkNodeEvaluator.getBlockPathTypeStatic(level, foot.mutable()) != BlockPathTypes.WALKABLE) return false;
         }
         pig.getNavigation().stop();
-        pig.snapTo(target);
+        pig.moveTo(target);
         pig.resetFallDistance();
         pig.setDeltaMovement(Vec3.ZERO);
         return true;

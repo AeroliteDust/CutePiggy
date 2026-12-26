@@ -1,6 +1,7 @@
 package net.cutepiggy.entity;
 
 import net.minecraft.world.entity.ai.goal.BreedGoal;
+import net.minecraft.world.phys.AABB;
 
 /** Keeps vanilla partner selection, navigation, timing, and the baby-spawn event. */
 final class PiggyBreedGoal extends BreedGoal {
@@ -24,9 +25,16 @@ final class PiggyBreedGoal extends BreedGoal {
         // contact are still 4.5 blocks apart, even on completely flat ground.
         if (++elapsed < adjustedTickDelay(60) || partner == null || !animal.canMate(partner)) return;
         if (animal.distanceToSqr(partner) < 9D) return;
-        if (animal.getBoundingBox().distanceToSqr(partner.getBoundingBox()) < 1D
+        if (gapSquared(animal.getBoundingBox(), partner.getBoundingBox()) < 1D
                 && animal.hasLineOfSight(partner)) {
             breed();
         }
+    }
+
+    private static double gapSquared(AABB a, AABB b) {
+        double dx = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
+        double dy = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
+        double dz = Math.max(0, Math.max(a.minZ - b.maxZ, b.minZ - a.maxZ));
+        return dx * dx + dy * dy + dz * dz;
     }
 }

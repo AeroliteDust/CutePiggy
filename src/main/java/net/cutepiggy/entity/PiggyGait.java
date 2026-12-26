@@ -1,5 +1,7 @@
 package net.cutepiggy.entity;
 
+import net.minecraft.util.Mth;
+
 /** Ground running multiplier and per-entity client gait driven by distance in blocks. */
 public final class PiggyGait {
     static final float RUN_MULTIPLIER = 1.20F;
@@ -10,7 +12,7 @@ public final class PiggyGait {
     private float phase, advance, oldSpeed, speed;
 
     static float smooth(float value, float low, float high) {
-        float t = Math.clamp((value-low)/(high-low), 0F, 1F);
+        float t = Mth.clamp((value-low)/(high-low), 0F, 1F);
         return t*t*(3F-2F*t);
     }
 
@@ -22,10 +24,10 @@ public final class PiggyGait {
             stop();
             return;
         }
-        scale = Math.clamp(scale, .0625F, 16F);
+        scale = Mth.clamp(scale, .0625F, 16F);
         oldSpeed = speed;
         // Only the blend is smoothed. Interpolated horizontal travel drives the feet directly.
-        float target = distance / Math.clamp(scale, .5F, 1F);
+        float target = distance / Mth.clamp(scale, .5F, 1F);
         speed += (target-speed)*.62F;
         float stride = WALK_CYCLE + (RUN_CYCLE - WALK_CYCLE) * running(speed);
         // Allow faster footfalls at running speeds without extending the authored leg swing.

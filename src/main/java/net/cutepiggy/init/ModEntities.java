@@ -2,25 +2,27 @@ package net.cutepiggy.init;
 
 import net.cutepiggy.CutePiggyMod;
 import net.cutepiggy.entity.CutePiggyEntity;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
 
 public final class ModEntities {
-    private static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(CutePiggyMod.ID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, CutePiggyMod.ID);
 
-    public static final DeferredHolder<EntityType<?>, EntityType<CutePiggyEntity>> CUTE_PIGGY =
-            ENTITIES.registerEntityType("cute_piggy", CutePiggyEntity::new, MobCategory.CREATURE,
-                    // The saddle sits 14.14 model units above the ground. The entity scales this anchor.
-                    builder -> builder.sized(0.9F, 0.9F).passengerAttachments(14.14F / 16F).clientTrackingRange(10));
+    public static final RegistryObject<EntityType<CutePiggyEntity>> CUTE_PIGGY =
+            ENTITIES.register("cute_piggy", () -> EntityType.Builder.of(CutePiggyEntity::new, MobCategory.CREATURE)
+                    .sized(0.9F, 0.9F).clientTrackingRange(10)
+                    .build(CutePiggyMod.id("cute_piggy").toString()));
 
     private ModEntities() {}
 
@@ -34,9 +36,9 @@ public final class ModEntities {
         event.put(CUTE_PIGGY.get(), Pig.createAttributes().build());
     }
 
-    private static void placements(RegisterSpawnPlacementsEvent event) {
-        event.register(CUTE_PIGGY.get(), SpawnPlacementTypes.ON_GROUND,
+    private static void placements(SpawnPlacementRegisterEvent event) {
+        event.register(CUTE_PIGGY.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
-                RegisterSpawnPlacementsEvent.Operation.REPLACE);
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

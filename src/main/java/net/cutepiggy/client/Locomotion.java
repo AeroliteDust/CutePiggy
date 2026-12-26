@@ -2,13 +2,14 @@ package net.cutepiggy.client;
 
 import net.cutepiggy.entity.PigAction;
 import net.cutepiggy.entity.PiggyGait;
+import net.minecraft.util.Mth;
 
 /** The clock provides one continuous phase, even when transitioning between gaits. */
 final class Locomotion {
     private Locomotion() {}
 
     private static float ease(float value, float start, float end) {
-        float t = Math.clamp((value - start) / (end - start), 0F, 1F);
+        float t = Mth.clamp((value - start) / (end - start), 0F, 1F);
         return t * t * (3F - 2F * t);
     }
 

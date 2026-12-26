@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.util.Mth;
 
 /** Model geometry and animation tracks shared by all rendered pigs. */
 record PigRig(List<Bone> bones, Map<String, Clip> clips) {
@@ -26,7 +27,7 @@ record PigRig(List<Bone> bones, Map<String, Clip> clips) {
                 else hi = mid;
             }
             float[] a = keys[lo], b = keys[hi];
-            float u = last == 0 ? 0 : Math.clamp((tick-a[0]) / (b[0]-a[0]), 0f, 1f);
+            float u = last == 0 ? 0 : Mth.clamp((tick-a[0]) / (b[0]-a[0]), 0f, 1f);
             boolean cubic = a[4] != 0 || b[4] != 0;
             int before = lo > 0 ? lo-1 : loop && last >= 2 ? last-1 : lo;
             int after = hi < last ? hi+1 : loop && last >= 2 ? 1 : hi;
