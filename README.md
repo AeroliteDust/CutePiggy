@@ -4,6 +4,8 @@
 
 可爱猪（`cute_piggy`）是面向 Minecraft Java 26.1.2 的 NeoForge 模组。[CutePiggyEntity](src/main/java/net/cutepiggy/entity/CutePiggyEntity.java) 继承原版 `Pig`，并注册为独立的实体类型。
 
+本项目在程序开发过程中使用了 GPT 辅助。
+
 ## 工作区结构
 
 Java 源码位于 [net.cutepiggy](src/main/java/net/cutepiggy)，通用入口为 [CutePiggyMod](src/main/java/net/cutepiggy/CutePiggyMod.java)，客户端入口为 [PiggyClient](src/main/java/net/cutepiggy/client/PiggyClient.java)。
